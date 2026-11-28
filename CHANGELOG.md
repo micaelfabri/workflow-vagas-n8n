@@ -11,6 +11,20 @@ Cada workflow também tem a sua versão própria, anotada abaixo.
 
 ## [Não lançado]
 
+### 01 · LinkedIn Automatic Find a Job (v2)
+- Apify busca até 70 vagas por fonte (antes 100), para gastar menos créditos.
+- Prompt de classificação: só é "estágio" se a vaga disser estágio, estagiário ou intern; assistente ou auxiliar sem essa palavra conta como júnior.
+- Aviso de descrição curta mostra o tamanho da descrição.
+- Carta: não cita volume de dados e não atribui ao candidato tarefas que são da vaga.
+
+### 03 · Candidaturas (v1)
+- Painel v2: cartões-resumo que filtram (precisam de você, aguardando, encerradas), busca por empresa ou vaga, filtro por plataforma, ordenação e paginação. Continua só lendo os dados que o workflow guarda.
+
+### Repositório
+- `sanitize.py` aceita o export da linha de comando do n8n (`n8n export:workflow`): mantém só as chaves de importação, então o e-mail do dono e a memória do workflow nunca chegam à cópia pública.
+- `sanitize.py` procura a pasta privada em `../n8n-workflow-vagas-private` (a pasta antiga `-privado` continua aceita).
+- Ordem das chaves fixa, para o diff mostrar só o que mudou.
+
 ## [1.0.0] - 2026-10-17
 
 Primeira versão pública.

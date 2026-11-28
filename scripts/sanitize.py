@@ -3,13 +3,15 @@
 Gera as cópias PÚBLICAS dos workflows a partir dos exports PRIVADOS do n8n.
 
 Fluxo de atualização (versionamento):
-  1. No n8n: ⋯ > Download, e salve o JSON na pasta PRIVADA (fora deste repositório, veja abaixo).
+  1. No n8n: ⋯ > Download (ou export pela linha de comando), e salve o JSON na pasta PRIVADA
+     (fora deste repositório, veja abaixo).
   2. python scripts/sanitize.py
   3. git diff workflows/   -> confira o que mudou
   4. Atualize o CHANGELOG.md, faça o commit e (se for uma versão nova) a tag.
 
 O que o script faz sozinho (genérico):
-  - remove credenciais, ids da instância/workflow, versionId, tags, pinData e dados de execução;
+  - mantém só as chaves do formato de importação (tira shared, staticData, datas, ids e versões);
+  - remove credenciais, tags, pinData e dados de execução;
   - troca chat IDs do Telegram e IDs de etiquetas do Gmail por marcadores;
   - troca o perfil do candidato dentro dos prompts por um modelo para preencher;
   - zera o salário mínimo e a previsão de formatura usados na nota;
@@ -18,8 +20,8 @@ O que o script faz sozinho (genérico):
   - confere se sobrou algum dado pessoal e ABORTA se sobrou.
 
 Os exports originais e os dados pessoais (nome, empregadores, etc.) ficam numa pasta
-PRIVADA FORA do repositório, por padrão a pasta irmã "<nome-do-repo>-privado"
-(ex.: workflow-vagas-n8n-privado/), com o arquivo sanitize.config.json.
+PRIVADA FORA do repositório, por padrão a pasta irmã "n8n-workflow-vagas-private/"
+(ou a antiga "<nome-do-repo>-privado/"), com o arquivo sanitize.config.json.
 Para usar outro lugar: variável de ambiente N8N_PRIVADO.
 Nenhum dado pessoal está neste arquivo.
 """
@@ -30,9 +32,24 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PRIV = Path(os.environ.get("N8N_PRIVADO") or (ROOT.parent / (ROOT.name + "-privado")))
+
+
+def achar_privado():
+    """Pasta privada: N8N_PRIVADO, senão o repositório privado irmão, senão a pasta antiga '<repo>-privado'."""
+    if os.environ.get("N8N_PRIVADO"):
+        return Path(os.environ["N8N_PRIVADO"])
+    for nome in ("n8n-workflow-vagas-private", ROOT.name + "-privado"):
+        if (ROOT.parent / nome / "sanitize.config.json").exists():
+            return ROOT.parent / nome
+    return ROOT.parent / "n8n-workflow-vagas-private"
+
+
+PRIV = achar_privado()
 OUT = ROOT / "workflows"
 CONFIG = PRIV / "sanitize.config.json"
+
+# Chaves do workflow que vão para a cópia pública (formato do Download do n8n)
+CHAVES_PUBLICAS = ("name", "nodes", "connections", "settings", "nodeGroups")
 
 # Domínios de e-mail aceitos nos workflows públicos (plataformas de vagas, não pessoas/empresas)
 EMAILS_PERMITIDOS = ("linkedin.com", "glassdoor.com", "indeed.com", "google.com")
@@ -140,9 +157,10 @@ def limpar(wf, item, cfg, relatorio):
     wf = json.loads(json.dumps(wf))  # cópia
 
     # --- metadados da instância
+    # o export pela linha de comando (n8n export:workflow) traz campos a mais que o Download da tela
+    # (shared, com o e-mail do dono, activeVersionId, datas...): só ficam as chaves do formato de importação
+    wf = {k: v for k, v in wf.items() if k in CHAVES_PUBLICAS}
     wf["name"] = item["nome"]
-    for k in ("id", "versionId", "tags", "staticData"):
-        wf.pop(k, None)
     wf["tags"] = []
     wf["pinData"] = {}
     wf["meta"] = {}
@@ -207,6 +225,9 @@ def limpar(wf, item, cfg, relatorio):
             "typeVersion": 1,
             "position": [4416, 96],
         })
+    # mesma ordem de chaves do Download da tela, para o diff mostrar só o que mudou de verdade
+    ordem = ("name", "nodes", "pinData", "connections", "active", "settings", "meta", "nodeGroups", "tags")
+    wf = {k: wf[k] for k in ordem if k in wf} | {k: v for k, v in wf.items() if k not in ordem}
     return wf, segredos
 
 
