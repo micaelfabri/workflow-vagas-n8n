@@ -5,26 +5,27 @@ O que vai para o GitHub é sempre a cópia **limpa**, gerada por `scripts/saniti
 
 ## Onde ficam os arquivos
 
-Os originais e a configuração com dados pessoais ficam em uma pasta **fora** deste repositório,
-ao lado dele:
+Os originais e a configuração com dados pessoais ficam em um repositório **privado**,
+numa pasta ao lado deste:
 
 ```
-Documentos/
-├── workflow-vagas-n8n/             # este repositório (vai para o GitHub)
+Portfolio Projects/
+├── workflow-vagas-n8n/             # este repositório (público)
 │   ├── workflows/                  # cópias limpas
 │   ├── scripts/sanitize.py
 │   ├── docs/
 │   ├── CHANGELOG.md
 │   └── README.md
-└── workflow-vagas-n8n-privado/     # NÃO vai para o GitHub
-    ├── linkedin.json               # exports originais do n8n
-    ├── vagas.json
-    ├── candidaturas.json
+└── n8n-workflow-vagas-private/     # repositório privado, NUNCA público
+    ├── workflows/
+    │   ├── linkedin.json           # exports originais do n8n
+    │   ├── vagas.json
+    │   └── candidaturas.json
     └── sanitize.config.json        # dados pessoais e as trocas a fazer
 ```
 
-O script procura a pasta `<nome-do-repositório>-privado` ao lado do repositório.
-Para usar outro lugar, defina a variável de ambiente `N8N_PRIVADO` com o caminho.
+O script procura, nesta ordem: a variável de ambiente `N8N_PRIVADO`, a pasta
+`n8n-workflow-vagas-private` ao lado do repositório e a pasta antiga `<nome-do-repositório>-privado`.
 
 ## `sanitize.config.json`
 
@@ -32,9 +33,9 @@ Para usar outro lugar, defina a variável de ambiente `N8N_PRIVADO` com o caminh
 {
   "timezone": "America/Sao_Paulo",
   "workflows": [
-    {"entrada": "linkedin.json", "saida": "01-linkedin-find-a-job.json", "nome": "LinkedIn Automatic Find a Job", "creditos": true},
-    {"entrada": "vagas.json", "saida": "02-vagas-por-email.json", "nome": "Vagas por Email"},
-    {"entrada": "candidaturas.json", "saida": "03-candidaturas.json", "nome": "Candidaturas"}
+    {"entrada": "workflows/linkedin.json", "saida": "01-linkedin-find-a-job.json", "nome": "LinkedIn Automatic Find a Job", "creditos": true},
+    {"entrada": "workflows/vagas.json", "saida": "02-vagas-por-email.json", "nome": "Vagas por Email"},
+    {"entrada": "workflows/candidaturas.json", "saida": "03-candidaturas.json", "nome": "Candidaturas"}
   ],
   "substituir": [["texto pessoal", "texto genérico"]],
   "remover_itens": ["dominio-de-empresa.com.br"],
@@ -50,7 +51,9 @@ Para usar outro lugar, defina a variável de ambiente `N8N_PRIVADO` com o caminh
 ## Passo a passo a cada alteração
 
 1. Edite e teste o workflow no n8n.
-2. No n8n: menu **⋯ → Download**. Salve por cima do arquivo correspondente na pasta privada.
+2. Traga a versão nova para a pasta privada: no n8n, menu **⋯ → Download** e salve por cima do
+   arquivo correspondente, ou exporte todos pela linha de comando (veja o README do repositório privado).
+   O script aceita os dois formatos: do export da linha de comando ele só aproveita as chaves de importação.
 3. Dentro do repositório, rode `python scripts/sanitize.py`.
    - Se aparecer `[ERRO] ... NÃO foi gravado`, sobrou algum dado pessoal (veja abaixo).
 4. Confira o que mudou: `git diff workflows/`.
